@@ -1,0 +1,26 @@
+{
+  "name": "flight-simulator",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Web-based Cessna 172 flight simulator starting at LaGuardia, New York",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "data": "node scripts/build-nyc-data.mjs",
+    "atc-audio": "node scripts/generate-atc-audio.mjs"
+  },
+  "dependencies": {
+    "three": "^0.186.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.12.0",
+    "globals": "^17.13.0",
+    "vite": "^8.3.2",
+    "vitest": "^5.0.3"
+  }
+}

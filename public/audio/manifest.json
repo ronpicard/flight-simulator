@@ -1,0 +1,4 @@
+{
+  "engineLoop": { "url": "audio/airplane-prop-loop.wav", "rpm": 2300 },
+  "staticLoop": "audio/radio-static.m4a"
+}
