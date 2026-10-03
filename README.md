@@ -15,6 +15,7 @@ Play it at <https://ronpicard.github.io/flight-simulator/>.
 - **New York:** coastline, parks and about 14,000 real building footprints from OpenStreetMap, plus procedural low-rise buildings across the boroughs. There are landmark models of the East River, Hudson, Verrazzano and George Washington bridges, the Statue of Liberty, Citi Field and the Unisphere.
 - **LaGuardia:** runways with FAA markings, taxiways, terminals, the control tower, PAPIs, the runway 22 approach lights over Flushing Bay, and airliner arrivals landing on runway 22.
 - **Radio:** scripted LaGuardia ATC played through a VHF radio filter. The radio starts switched on; you can turn it off in the ATC menu. You only hear the frequency tuned on COM1, as in a real aircraft. ATIS, Tower, Ground and New York Departure have their own traffic. Use the ATC menu to make your own calls.
+- **Next-step hints:** a small card at the top right says what to do next: call Tower, climb out on runway heading, contact Departure, explore, or fly the straight-in and report two-mile final. On the straight-in it shows the bearing and distance to LaGuardia.
 - **Sound:** synthesised engine, wind, rolling, stall-horn and flap-motor sounds, all following the simulation.
 
 ## Running it
@@ -63,7 +64,8 @@ Your first flight:
 | Flaps | G or `]` to extend, T or `[` to retract | Flap buttons |
 | Elevator trim | U / J (Home / End) | Trim buttons |
 | Brakes | Space (hold); P is the parking brake | BRAKE (hold) |
-| Engine start/stop, mixture | I, M | Engine button |
+| Engine start/stop | I | Engine button |
+| Mixture | Starts full rich. Hold `,` to lean and `.` to enrich; M toggles full rich / idle cut-off | Lean / Rich buttons |
 | Look around and zoom | Arrow keys (hold to turn your head; the view stays), drag the mouse, mouse wheel; C or double-click resets | Drag, pinch; double-tap resets |
 | ATC menu, help, data overlay, pause | O, H, V, Esc | Top bar |
 

@@ -169,6 +169,11 @@ function freshState() {
   });
 }
 
+// Mixture setting last announced by a toast, and when the knob last moved (announceMixture).
+let mixtureShown = 1;
+let mixtureLast = 1;
+let mixtureMovedAt = 0;
+
 function resetControls() {
   Object.assign(controls, {
     elevator: 0,
@@ -181,6 +186,7 @@ function resetControls() {
     brakes: 0,
     parkingBrake: true,
   });
+  mixtureShown = mixtureLast = controls.mixture;
 }
 
 function restart() {
@@ -210,19 +216,37 @@ function togglePause() {
 
 function toggleEngine() {
   if (state.engine.running || state.engine.starting) {
-    controls.mixture = 0;
+    controls.mixture = mixtureShown = 0;
     requestEngineStop(state);
     hud.toast('Engine shut down');
   } else {
-    controls.mixture = 1;
+    controls.mixture = mixtureShown = 1;
     requestEngineStart(state);
     hud.toast('Engine starting…');
   }
 }
 
+function mixtureLabel(m) {
+  if (m >= 0.995) return 'Mixture full rich';
+  if (m <= 0.005) return 'Mixture idle cut-off';
+  return `Mixture ${Math.round(m * 100)} %`;
+}
+
 function toggleMixture() {
   controls.mixture = controls.mixture > 0.5 ? 0 : 1;
-  hud.toast(controls.mixture > 0.5 ? 'Mixture rich' : 'Mixture idle cut-off');
+  mixtureShown = controls.mixture;
+  hud.toast(mixtureLabel(controls.mixture));
+}
+
+// Leaning or enriching gradually: announce the setting once the knob stops moving.
+function announceMixture(nowMs) {
+  if (controls.mixture !== mixtureLast) {
+    mixtureLast = controls.mixture;
+    mixtureMovedAt = nowMs;
+  }
+  if (controls.mixture === mixtureShown || nowMs - mixtureMovedAt < 350) return;
+  mixtureShown = controls.mixture;
+  hud.toast(mixtureLabel(controls.mixture), 1600);
 }
 
 function swapRadio(radio) {
@@ -282,7 +306,9 @@ function onPointerClick({ x, y }) {
 }
 
 function wireInput() {
-  for (const a of ['flaps-up', 'flaps-down', 'trim-up', 'trim-down', 'parking-brake']) controlsApi.on(a, () => audio.click());
+  for (const a of ['flaps-up', 'flaps-down', 'trim-up', 'trim-down', 'parking-brake', 'mixture-lean', 'mixture-rich']) {
+    controlsApi.on(a, () => audio.click());
+  }
   controlsApi.on('engine-toggle', () => {
     toggleEngine();
     audio.click();
@@ -382,6 +408,7 @@ let lastCallCheck = 0;
 function syncAtcCalls(nowMs) {
   if (nowMs - lastCallCheck < 250) return;
   lastCallCheck = nowMs;
+  hud.setHint(atc.hint());
   const calls = atc.playerCalls();
   const key = `${calls.map((c) => c.id).join(',')}|${avionics.com1.active}`;
   if (key === lastCallKey) return;
@@ -439,6 +466,7 @@ function frame(nowMs) {
 
   if (running) {
     controlsApi.update(dt);
+    announceMixture(nowMs);
     accumulator += dt;
     let steps = 0;
     while (accumulator >= PHYSICS_DT && steps < MAX_SUBSTEPS) {

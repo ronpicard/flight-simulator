@@ -175,6 +175,7 @@ export function createHud(rootEl, { isTouch = false } = {}) {
     ['rpm', 'RPM'],
     ['flaps', 'FLAPS°'],
     ['thr', 'THR %'],
+    ['mix', 'MIX %'],
   ]) {
     const cell = el('div', 'ds-cell');
     const val = el('span', 'ds-val', '--');
@@ -217,7 +218,8 @@ export function createHud(rootEl, { isTouch = false } = {}) {
     ['U / J', 'Elevator trim'],
     ['G / T', 'Flaps down / up'],
     ['Space / P', 'Brakes / parking brake'],
-    ['I / M', 'Engine / mixture'],
+    ['I / M', 'Engine / mixture cut-off'],
+    [', / .', 'Mixture lean / rich (hold)'],
     ['O', 'ATC radio'],
     ['C', 'Reset view'],
     ['H / Esc', 'Help / pause'],
@@ -362,6 +364,7 @@ export function createHud(rootEl, { isTouch = false } = {}) {
       setText('rpm', n(Math.round((state?.engine?.rpm ?? NaN) / 10) * 10));
       setText('flaps', n(state?.flapsDeg));
       setText('thr', n((controls?.throttle ?? NaN) * 100));
+      setText('mix', n((controls?.mixture ?? NaN) * 100));
     }
     if (atcOpen) renderAtcRadio();
   };
@@ -374,6 +377,27 @@ export function createHud(rootEl, { isTouch = false } = {}) {
       t.classList.add('out');
       setTimeout(() => t.remove(), 350);
     }, ms);
+  };
+
+  // ---------------------------------------------------------------------------
+  // Next-step hint (top-right)
+  // ---------------------------------------------------------------------------
+  const hint = el('div', 'next-hint glass');
+  const hintTitle = el('span', 'nh-title');
+  const hintText = el('span', 'nh-text');
+  hint.append(hintTitle, hintText);
+  hint.hidden = true;
+  // Top-right on wide screens; under the top bar when there is no room beside it.
+  const narrowHint = window.matchMedia?.('(max-width: 900px)');
+  const placeHint = () => (narrowHint?.matches ? bar.after(hint) : root.append(hint));
+  narrowHint?.addEventListener?.('change', placeHint);
+  placeHint();
+  /** Show { title, text } as the next-step hint; null hides it. Only touches the DOM on change. */
+  hud.setHint = (h) => {
+    hint.hidden = !h;
+    if (!h) return;
+    if (hintTitle.textContent !== h.title) hintTitle.textContent = h.title;
+    if (hintText.textContent !== h.text) hintText.textContent = h.text;
   };
 
   // ---------------------------------------------------------------------------
@@ -474,7 +498,8 @@ export function createHud(rootEl, { isTouch = false } = {}) {
     ['U / J', 'Trim nose up / down (also Home End)'],
     ['Space', 'Wheel brakes (hold)'],
     ['P', 'Parking brake'],
-    ['I / M', 'Engine start-stop / mixture'],
+    ['I / M', 'Engine start-stop / mixture full rich or idle cut-off'],
+    [', / .', 'Mixture: hold to lean / enrich (starts full rich)'],
     ['O / `', 'ATC radio: power switch, tuning and calls'],
     ['C', 'Reset view (or double-click / double-tap)'],
     ['V', 'Data overlay'],
@@ -885,6 +910,8 @@ export function createHud(rootEl, { isTouch = false } = {}) {
       tapButton('Flaps ▼', 'flaps-down'),
       tapButton('Trim ▲', 'trim-up'),
       tapButton('Trim ▼', 'trim-down'),
+      tapButton('Lean', 'mixture-lean'),
+      tapButton('Rich', 'mixture-rich'),
     );
     append(left, leftBtns, yoke);
 

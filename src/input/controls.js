@@ -28,6 +28,8 @@ const TOUCH_EXPO = 0.4;
 const THROTTLE_RATE = 0.5; // per second
 const TRIM_RATE = 0.25; // per second
 const TRIM_STEP = 0.05;
+const MIXTURE_RATE = 0.2; // per second while , or . is held
+const MIXTURE_STEP = 0.1; // per tap of the touch LEAN / RICH buttons
 const FLAPS_MAX = 3;
 
 const LOOK_YAW_MAX = 150;
@@ -53,6 +55,8 @@ const HUD_FORWARDED = [
   'engine-toggle',
   'trim-up',
   'trim-down',
+  'mixture-lean',
+  'mixture-rich',
   'view-reset',
 ];
 
@@ -134,6 +138,12 @@ export function createControls(canvasEl, hud) {
       case 'trim-down':
         controls.elevatorTrim = clamp(controls.elevatorTrim - TRIM_STEP, -1, 1);
         break;
+      case 'mixture-lean':
+        controls.mixture = clamp(controls.mixture - MIXTURE_STEP, 0, 1);
+        break;
+      case 'mixture-rich':
+        controls.mixture = clamp(controls.mixture + MIXTURE_STEP, 0, 1);
+        break;
       case 'centre-controls':
         kb.elevator = 0;
         kb.aileron = 0;
@@ -190,7 +200,7 @@ export function createControls(canvasEl, hud) {
     'ArrowUp', 'KeyW', 'ArrowDown', 'KeyS', 'ArrowLeft', 'KeyA', 'ArrowRight', 'KeyD',
     'KeyQ', 'KeyE', 'Numpad0', 'NumpadEnter',
     'KeyR', 'PageUp', 'Equal', 'KeyF', 'PageDown', 'Minus',
-    'Home', 'KeyU', 'End', 'KeyJ', 'Space',
+    'Home', 'KeyU', 'End', 'KeyJ', 'Space', 'Comma', 'Period',
   ]);
   const digitThrottle = (code) => {
     const m = /^Digit(\d)$/.exec(code);
@@ -344,6 +354,12 @@ export function createControls(canvasEl, hud) {
     const trimDir = (anyHeld('Home', 'KeyU') ? 1 : 0) - (anyHeld('End', 'KeyJ') ? 1 : 0);
     if (trimDir !== 0) {
       controls.elevatorTrim = clamp(controls.elevatorTrim + trimDir * TRIM_RATE * dt, -1, 1);
+    }
+
+    // Mixture: hold , to lean and . to enrich; all the way lean is idle cut-off.
+    const mixDir = (held.has('Period') ? 1 : 0) - (held.has('Comma') ? 1 : 0);
+    if (mixDir !== 0) {
+      controls.mixture = clamp(controls.mixture + mixDir * MIXTURE_RATE * dt, 0, 1);
     }
   }
 

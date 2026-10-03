@@ -9,7 +9,7 @@ import {
   createAvionics,
   trafficLineIds,
 } from '../src/audio/atcScript.js';
-import { createAtc, nextPhase } from '../src/audio/atc.js';
+import { createAtc, nextPhase, nextStepHint } from '../src/audio/atc.js';
 
 const fakeAudio = { ctx: null, master: null, staticBuffer: null, loadBuffer: async () => null };
 
@@ -98,6 +98,47 @@ describe('nextPhase', () => {
     expect(nextPhase('cleared-land', up(100), { landingCleared: true })).toBe('cleared-land');
     expect(nextPhase('cleared-land', flightState(), { landingCleared: true })).toBe('landed');
     expect(nextPhase('landed', flightState(), {})).toBe('landed');
+  });
+});
+
+describe('nextStepHint', () => {
+  it('walks the player through the flight', () => {
+    const tower = { com1: 118.7 };
+    expect(nextStepHint('ground-holding', {}, tower).text).toContain('Ready for departure');
+    expect(nextStepHint('ground-holding', { readyCalled: true }, tower).title).toBe('Stand by');
+    expect(nextStepHint('cleared-takeoff', { takeoffCleared: true }, tower).text).toContain('rotate at 55 kt');
+    expect(nextStepHint('airborne-tower', { takeoffCleared: true }, tower).text).toContain('heading 310');
+    expect(nextStepHint('departure-handoff', {}, tower).text).toMatch(/heading 260.*Departure 120\.40/);
+    expect(nextStepHint('departure-handoff', {}, { com1: 120.4 }).text).toContain('Check in');
+    expect(nextStepHint('departure', { departureCheckedIn: true }, { com1: 120.4 }).title).toBe('Explore');
+    expect(nextStepHint('cleared-land', { landingCleared: true }, tower).title).toBe('Cleared to land');
+    expect(nextStepHint('landed', {}, tower).title).toBe('Landed');
+  });
+
+  it('tells the player to tune Tower when COM1 is elsewhere', () => {
+    expect(nextStepHint('ground-holding', {}, { com1: 127.05 }).text).toContain('Tune COM1 to Tower 118.70');
+  });
+
+  it('gives the bearing and distance to LaGuardia on the straight-in', () => {
+    // 5 NM due south of the field: fly north, 000° true = 013° magnetic.
+    const flags = { inboundRequested: true, straightInIssued: true };
+    const h = nextStepHint('inbound', flags, { com1: 118.7, position: { x: 0, z: 5 * 1852 } });
+    expect(h.text).toContain('LGA 013° 5.0 NM');
+    expect(h.text).toContain('Two mile final');
+    expect(nextStepHint('inbound', { ...flags, twoMileCalled: true }, { com1: 118.7 }).title).toBe('Stand by');
+  });
+
+  it('suggests free flight while the radio is off', () => {
+    expect(nextStepHint('ground-holding', {}, { radioOn: false }).title).toBe('Free flight');
+  });
+
+  it('is exposed on createAtc and follows the phase', () => {
+    const avionics = createAvionics();
+    avionics.radioOn = true;
+    const atc = createAtc(fakeAudio, avionics);
+    expect(atc.hint().title).toBe('Call Tower');
+    atc.sayPlayer('ready-for-departure');
+    expect(atc.hint().title).toBe('Stand by');
   });
 });
 

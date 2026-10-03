@@ -131,6 +131,32 @@ describe('keyboard yoke and rudder', () => {
     key('keyup', 'KeyK');
     expect(toggles).toBe(1);
   });
+
+  it('starts full rich; holding , leans and . enriches, and it stays where it is left', () => {
+    const api = createControls(null, null);
+    expect(api.controls.mixture).toBe(1);
+    hold(api, 'Comma', 1.5);
+    const leaned = api.controls.mixture;
+    expect(leaned).toBeGreaterThan(0.6);
+    expect(leaned).toBeLessThan(0.8);
+    run(api, 2);
+    expect(api.controls.mixture).toBeCloseTo(leaned, 6);
+    hold(api, 'Period', 5);
+    expect(api.controls.mixture).toBe(1);
+    hold(api, 'Comma', 10);
+    expect(api.controls.mixture).toBe(0);
+  });
+
+  it('steps the mixture with the touch Lean and Rich buttons', () => {
+    const handlers = new Map();
+    const hud = { on: (action, cb) => handlers.set(action, cb) };
+    const api = createControls(null, hud);
+    handlers.get('mixture-lean')();
+    handlers.get('mixture-lean')();
+    expect(api.controls.mixture).toBeCloseTo(0.8);
+    handlers.get('mixture-rich')();
+    expect(api.controls.mixture).toBeCloseTo(0.9);
+  });
 });
 
 describe('look around', () => {

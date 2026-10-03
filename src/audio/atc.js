@@ -17,6 +17,7 @@ import {
   freqLabel,
   trafficLineIds,
 } from './atcScript.js';
+import { MAGNETIC_VARIATION_DEG } from '../world/geo.js';
 
 export const PHASES = [
   'ground-holding',
@@ -72,6 +73,64 @@ export function nextPhase(phase, state, flags = {}) {
     default:
       return phase;
   }
+}
+
+// Magnetic bearing and distance to LaGuardia's reference point, the world origin (x east, z south).
+function lgaBearingDistance(pos) {
+  const x = pos?.x ?? 0;
+  const z = pos?.z ?? 0;
+  const brgTrue = (Math.atan2(-x, z) * 180) / Math.PI;
+  const brgMag = Math.round((((brgTrue - MAGNETIC_VARIATION_DEG) % 360) + 360) % 360) || 360;
+  return { brg: String(brgMag).padStart(3, '0'), nm: Math.hypot(x, z) / NM_M };
+}
+
+// Pure "what next" hint for the HUD: { title, text }. `ctx` is { radioOn, com1, position }.
+export function nextStepHint(phase, flags = {}, { radioOn = true, com1 = FREQ.tower, position } = {}) {
+  if (!radioOn) return { title: 'Free flight', text: 'Radio is off. Explore, or switch it on in the ATC menu.' };
+  const on = (freq) => Math.abs(Number(com1) - freq) < 0.005;
+  const tower = FREQ.tower.toFixed(2);
+  const call = (label, freq, name) => (on(freq) ? `ATC menu → ${label}.` : `Tune COM1 to ${name} ${freq.toFixed(2)}, then call.`);
+  switch (phase) {
+    case 'ground-holding':
+      if (flags.readyCalled) return { title: 'Stand by', text: 'Wait for Tower to clear you for takeoff.' };
+      return { title: 'Call Tower', text: call('Ready for departure', FREQ.tower, 'Tower') };
+    case 'cleared-takeoff':
+      if (!flags.takeoffCleared) return { title: 'Not cleared!', text: 'Abort, or climb out on runway heading and call Tower.' };
+      return { title: 'Take off', text: 'Release the parking brake, full throttle, rotate at 55 kt.' };
+    case 'airborne-tower':
+      return { title: 'Climb out', text: 'Fly runway heading 310, climb to 1,500 ft. Tower will hand you off.' };
+    case 'departure-handoff':
+      if (!flags.inboundRequested) {
+        return { title: 'Contact Departure', text: `Turn left heading 260. ${call('Check in', FREQ.departure, 'Departure')}` };
+      }
+      break;
+    case 'departure':
+      if (!flags.inboundRequested) {
+        return {
+          title: 'Explore',
+          text: `Head for the Hudson at or below 1,500 ft. To land, tune Tower ${tower} and request a full stop.`,
+        };
+      }
+      break;
+    case 'inbound': {
+      if (!flags.straightInIssued) return { title: 'Stand by', text: 'Wait for Tower’s landing instructions.' };
+      if (flags.twoMileCalled) return { title: 'Stand by', text: 'Wait for your landing clearance.' };
+      const { brg, nm } = lgaBearingDistance(position);
+      const report = on(FREQ.tower) ? 'ATC menu → Two mile final' : `tune Tower ${tower} and report`;
+      return {
+        title: 'Straight-in Rwy 31',
+        text: `LGA ${brg}° ${nm.toFixed(1)} NM. Line up on heading 310; at 2 NM out, ${report}.`,
+      };
+    }
+    case 'cleared-land':
+      return { title: 'Cleared to land', text: 'Flaps down, about 65 kt, keep the PAPI two white, two red.' };
+    case 'landed':
+      return { title: 'Landed', text: 'Exit at the next right taxiway, then explore as you like.' };
+    default:
+      break;
+  }
+  // Inbound requested from departure; nextPhase moves to 'inbound' on the next update.
+  return { title: 'Stand by', text: 'Wait for Tower’s landing instructions.' };
 }
 
 const SPEAKER_GAIN = { tower: 1.0, ground: 0.95, departure: 1.05, atis: 0.8, pilot: 0.9, player: 1.0 };
@@ -625,6 +684,13 @@ export function createAtc(audio, avionics) {
     },
     get phase() {
       return phase;
+    },
+    hint() {
+      return nextStepHint(phase, flags, {
+        radioOn: avionics.radioOn,
+        com1: avionics.com1.active,
+        position: lastState?.position,
+      });
     },
   };
 }

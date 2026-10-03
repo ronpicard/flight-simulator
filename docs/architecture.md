@@ -30,7 +30,7 @@ export function requestEngineStop(state);
 | `aileron` | -1..1 | +1 = roll right |
 | `rudder` | -1..1 | +1 = right pedal (yaw right, nosewheel steers right; its steering fades with ground speed, and tyre scrub damps yaw on the takeoff and landing roll) |
 | `throttle` | 0..1 | |
-| `mixture` | 0..1 | 0 = idle cut-off (stops the engine) |
+| `mixture` | 0..1 | 1 = full rich (the default); leaning below 0.8 cuts fuel flow, below 0.5 power; 0 = idle cut-off (stops the engine) |
 | `flaps` | 0..3 | detent index for 0°, 10°, 20°, 30° |
 | `elevatorTrim` | -1..1 | +1 = nose-up trim |
 | `brakes` | 0..1 | toe brakes, both wheels |
@@ -91,7 +91,7 @@ All builders take the preloaded data from `public/data/` and return `{ object: T
 ### `src/audio/*`
 
 - `audioEngine.js`: `createAudio()` returns `{ unlock(), setVolume(v), update(state, controls, dt), click() }`. It handles engine, wind, rolling, stall horn and starter sounds. It uses samples from `public/audio/` when they exist and falls back to synthesis.
-- `atc.js`: `createAtc(audio, avionics)` returns `{ update(state, dt, events), playerCalls(), say(callId), onCaption(cb) }`. It plays scripted LaGuardia radio traffic through a VHF radio effect chain.
+- `atc.js`: `createAtc(audio, avionics)` returns `{ update(state, dt, events), playerCalls(), say(callId), onCaption(cb), hint() }`. `hint()` returns the HUD's next-step hint `{ title, text }`, built by the pure `nextStepHint(phase, flags, ctx)`. It plays scripted LaGuardia radio traffic through a VHF radio effect chain.
 
 ### `src/input/controls.js`, `src/ui/*`
 
